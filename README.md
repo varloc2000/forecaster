@@ -2,8 +2,6 @@
 
 A 4×4 LED weather lamp. It paints the sky — sun, cloud, rain, wind, storm — or works as a plain lamp, a rainbow, or a demo of those looks.
 
-Hardware is an ESP12F plus a WS2812B matrix. Flash it with [TECH.md](TECH.md). This page is **full technical documentation with project requirements**.
-
 ## Modes
 
 One mode, one picture. Weather showed as live animation in **Forecast** mode.
@@ -50,4 +48,8 @@ A bright but very windy day can still look like a storm: the lamp cares about ho
 
 ---
 
-Exact ids, pinout, and HTTP: [PRD.md](PRD.md). Build: [TECH.md](TECH.md).
+# AI agents
+Agentic model specs `.specs`.
+
+To use it with Pi agent use command:
+`PI_CODING_AGENT_DIR=.specs pi`

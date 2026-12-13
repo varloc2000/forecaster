@@ -10,3 +10,4 @@ fs.bin
 .pio/
 
 .env
+.specs/*.json
