@@ -9,6 +9,7 @@
 #include <ESP8266WiFi.h>
 #include <ESP8266HTTPClient.h>
 #include <WiFiClient.h>
+#include <ESP8266mDNS.h>
 #include "wifi_setup.h" // tzapu/WiFiManager kept in its own .cpp — see wifi_setup.h for why
 
 // ── Hardware constants ────────────────────────────────────────────────────────
@@ -108,6 +109,7 @@ static bool ledCloud[LED_COUNT];
 static bool ledBlue[LED_COUNT];
 
 static AsyncWebServer webServer(80);
+static bool mdnsStarted = false;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers & Matrix Mapping
@@ -274,6 +276,29 @@ void setupWebServer() {
 
     webServer.begin();
     Serial.println("[Web] Server started");
+}
+
+// ── mDNS ────────────────────────────────────────────────────────────────────
+
+static void startMdns() {
+    if (mdnsStarted) return;
+    if (WiFi.status() != WL_CONNECTED) return;
+
+    if (MDNS.begin("forecaster")) {
+        MDNS.addService("http", "tcp", 80);
+        mdnsStarted = true;
+        Serial.println("[mDNS] Responder started: http://forecaster.local/");
+    } else {
+        Serial.println("[mDNS] Failed to start responder");
+    }
+}
+
+static void stopMdns() {
+    if (mdnsStarted) {
+        MDNS.end();
+        mdnsStarted = false;
+        Serial.println("[mDNS] Stopped");
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -680,8 +705,9 @@ void handleConnecting() {
         Serial.println();
         Serial.print("[WiFi] Connected! Web UI IP Address: ");
         Serial.println(WiFi.localIP());
-        
+
         setupWebServer();
+        startMdns();
         setMode(MODE_AMBIENT);
         if (syncWeather()) {
             setMode(MODE_FORECAST);
@@ -778,6 +804,10 @@ void loop() {
         ESP.restart();
     }
 
+    if (mdnsStarted) {
+        MDNS.update();
+    }
+
     if (!wifiManagerDone) {
         WifiSetupStatus st = wifiSetupProcess();
         currentMode = (st == WIFI_SETUP_PORTAL_ACTIVE) ? MODE_CONFIGURE : MODE_CONNECTING;
@@ -795,6 +825,7 @@ void loop() {
             Serial.print("[WiFi] Connected! Web UI IP Address: ");
             Serial.println(WiFi.localIP());
             setupWebServer();
+            startMdns();
             setMode(MODE_AMBIENT);
             if (syncWeather()) {
                 setMode(MODE_FORECAST);
@@ -802,6 +833,12 @@ void loop() {
         }
         delay(16);
         return;
+    }
+
+    if (WiFi.status() == WL_CONNECTED) {
+        startMdns();
+    } else if (mdnsStarted) {
+        stopMdns();
     }
 
     switch (currentMode) {

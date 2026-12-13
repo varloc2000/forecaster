@@ -11,3 +11,4 @@ fs.bin
 
 .env
 .specs/*.json
+.specs/sessions/
